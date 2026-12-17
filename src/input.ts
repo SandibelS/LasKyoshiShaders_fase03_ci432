@@ -20,6 +20,18 @@ let d1Pressed = false;
 let d2Pressed = false;
 let d3Pressed = false;
 
+let zPressed = false;
+let xPressed = false;
+let bPressed = false;
+let vPressed = false;
+
+export interface ParticleTestKeys {
+    testMuzzle: boolean;
+    testTrailBurst: boolean;
+    testAshBurst: boolean;
+    testSplash: boolean;
+}
+
 export interface FrameInputActions {
     move: MoveInput;
     powerSelect: 1 | 2 | 3 | null;
@@ -27,6 +39,7 @@ export interface FrameInputActions {
     cycleCamera: boolean;
     fire: boolean;
     reset: boolean;
+    particleTest: ParticleTestKeys;
 }
 
 export function setupInput(): void {
@@ -56,6 +69,11 @@ export function setupInput(): void {
         if (e.code === 'Digit1' || e.code === 'Numpad1') d1Pressed = true;
         if (e.code === 'Digit2' || e.code === 'Numpad2') d2Pressed = true;
         if (e.code === 'Digit3' || e.code === 'Numpad3') d3Pressed = true;
+
+        if (e.code === 'KeyZ') zPressed = true;
+        if (e.code === 'KeyX') xPressed = true;
+        if (e.code === 'KeyB') bPressed = true;
+        if (e.code === 'KeyV') vPressed = true;
     });
 
     window.addEventListener('keyup', (e) => {
@@ -84,6 +102,10 @@ function clearPressedFlags(): void {
     d1Pressed = false;
     d2Pressed = false;
     d3Pressed = false;
+    zPressed = false;
+    xPressed = false;
+    bPressed = false;
+    vPressed = false;
 }
 
 export function consumeFrameInput(): FrameInputActions {
@@ -108,6 +130,12 @@ export function consumeFrameInput(): FrameInputActions {
         cycleCamera: cPressed,
         fire: spacePressed,
         reset: rPressed,
+        particleTest: {
+            testMuzzle: zPressed,
+            testTrailBurst: xPressed,
+            testAshBurst: bPressed,
+            testSplash: vPressed,
+        },
     };
 
     clearPressedFlags();

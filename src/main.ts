@@ -4,8 +4,9 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH, CLEAR_COLOR } from './constants';
 import { setupTankMeshes } from './tank';
 import { consumeFrameInput, setupInput } from './input';
 import { createSceneAssets } from './sceneMeshes';
-import { gameState, stepSimulation } from './gameState';
+import { gameState, setGameParticles, stepSimulation } from './gameState';
 import { renderScene, setupScene, updateCameraAndHud } from './renderer';
+import { createGameParticles } from './particles/effects';
 
 const MAX_DT = 0.1;
 
@@ -32,6 +33,9 @@ async function run(canvas: HTMLCanvasElement): Promise<void> {
     setupScene(ff);
 
     const assets = await createSceneAssets(gl);
+    const particles = createGameParticles(gl);
+    setGameParticles(particles);
+
     setupTankMeshes(assets.meshes);
     setupInput();
 
@@ -47,7 +51,7 @@ async function run(canvas: HTMLCanvasElement): Promise<void> {
 
         const aspect = canvas.height > 0 ? canvas.width / canvas.height : 1;
         updateCameraAndHud(ff, assets, aspect);
-        renderScene(gl, ff, assets, aspect);
+        renderScene(gl, ff, assets, aspect, particles);
 
         requestAnimationFrame(frame);
     }

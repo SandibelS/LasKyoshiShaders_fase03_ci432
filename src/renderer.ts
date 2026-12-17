@@ -2,6 +2,7 @@ import { mat4, vec3 } from 'gl-matrix';
 import { createFixedFunction, LIGHTING } from './vendor/ff/ff';
 import { CAMERA_EYE, CAMERA_TARGET, CANVAS_HEIGHT, CANVAS_WIDTH } from './constants';
 import { drawPart } from './mesh';
+import { createCylinder } from './primitives';
 import { drawTank } from './tank';
 import { targets } from './targets';
 import { ball } from './projectile';
@@ -11,6 +12,7 @@ import { OBSTACLES } from './obstacles';
 import { drawCrosshair } from './crosshair';
 import { drawTexturedPart, type SceneAssets } from './sceneMeshes';
 import { aimState, gameState, trajectoryPreview } from './gameState';
+import { CEREMONIAL_PILLAR_POSITIONS, type GameParticleSystems } from './particles/effects';
 
 type FF = ReturnType<typeof createFixedFunction>;
 
@@ -21,6 +23,37 @@ const camTarget = vec3.create();
 const viewMatrix = mat4.create();
 const skyView = mat4.create();
 const perspProj = mat4.create();
+
+let brazierBaseMesh: ReturnType<typeof createCylinder> | null = null;
+let brazierRimMesh: ReturnType<typeof createCylinder> | null = null;
+let brazierEmbersMesh: ReturnType<typeof createCylinder> | null = null;
+
+function drawCeremonialBraziers(gl: WebGL2RenderingContext, ff: FF): void {
+    if (!brazierBaseMesh || !brazierRimMesh || !brazierEmbersMesh) {
+        brazierBaseMesh = createCylinder(gl, 0.65, 0.35, 16);
+        brazierRimMesh = createCylinder(gl, 0.85, 0.22, 16);
+        brazierEmbersMesh = createCylinder(gl, 0.68, 0.06, 16);
+    }
+
+    ff.enable(LIGHTING);
+    for (const [px, py, pz] of CEREMONIAL_PILLAR_POSITIONS) {
+        // Base del envase apoyada sobre la columna/murito (py - 0.55 es el tope del soporte)
+        mat4.fromTranslation(partMatrix, [px, py - 0.375, pz]);
+        drawPart(gl, ff, brazierBaseMesh, partMatrix, [0.16, 0.12, 0.11, 1]);
+
+        // Aro/cuenco superior ancho y visible
+        mat4.fromTranslation(partMatrix, [px, py - 0.13, pz]);
+        drawPart(gl, ff, brazierRimMesh, partMatrix, [0.36, 0.18, 0.1, 1]);
+
+        // Cama de brasas encendidas justo debajo del origen del fuego (py)
+        ff.disable(LIGHTING);
+        mat4.fromTranslation(partMatrix, [px, py - 0.01, pz]);
+        drawPart(gl, ff, brazierEmbersMesh, partMatrix, [1.0, 0.32, 0.04, 1]);
+        ff.enable(LIGHTING);
+    }
+
+    ff.setColor([1, 1, 1, 1]);
+}
 
 export function setupScene(ff: FF): void {
     ff.enable(LIGHTING);
@@ -77,7 +110,8 @@ export function renderScene(
     gl: WebGL2RenderingContext,
     ff: FF,
     assets: SceneAssets,
-    aspect: number
+    aspect: number,
+    particles?: GameParticleSystems
 ): void {
     const safeAspect = aspect > 0 ? aspect : 1;
     const { meshes, textures, trajectory, crosshair, hud } = assets;
@@ -128,6 +162,9 @@ export function renderScene(
         drawTexturedPart(gl, ff, meshes.obstacle, partMatrix, textures.box);
     }
 
+    // Envases/pebeteros debajo del fuego ceremonial.
+    drawCeremonialBraziers(gl, ff);
+
     // Objetivos activos.
     for (const target of targets) {
         if (!target.alive) continue;
@@ -161,6 +198,15 @@ export function renderScene(
         camEye,
         camTarget
     );
+
+    if (particles) {
+        particles.muzzle.render(ff, viewMatrix, camEye);
+        particles.trail.render(ff, viewMatrix, camEye);
+        particles.ash.render(ff, viewMatrix, camEye);
+        particles.splash.render(ff, viewMatrix, camEye);
+        particles.dust.render(ff, viewMatrix, camEye);
+        ff.setColor([1, 1, 1, 1]);
+    }
 
     if (cam.showCrosshair) {
         drawCrosshair(gl, ff, crosshair, safeAspect, [1, 1, 1, 1]);

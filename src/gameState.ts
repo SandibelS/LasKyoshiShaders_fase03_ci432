@@ -33,6 +33,25 @@ import {
 } from './tankPhysics';
 import { resetTargets, targets } from './targets';
 import { playFallSound, playFireSound, playTargetHitSound } from './audioConfig';
+import type { GameParticleSystems } from './particles/effects';
+import {
+    burstCeremonialPillars,
+    CEREMONIAL_PILLAR_POSITIONS,
+    clearGameParticles,
+    spawnStoneDestructionAt,
+    triggerSplashAt,
+    updateGameParticles,
+} from './particles/effects';
+
+export let particles: GameParticleSystems | null = null;
+
+export function setGameParticles(systems: GameParticleSystems): void {
+    particles = systems;
+    if (particles && CEREMONIAL_PILLAR_POSITIONS.length > 0) {
+        particles.ash.setOrigin(CEREMONIAL_PILLAR_POSITIONS[0]);
+        particles.ash.start();
+    }
+}
 
 export interface GameState {
     pose: TankPose;
@@ -88,6 +107,15 @@ export function resetGameState(): void {
     gameState.fall.vy = 0;
     ball.mode = 'ready';
     resetTargets();
+
+    if (particles) {
+        clearGameParticles(particles);
+        particles.trail.stop();
+        if (CEREMONIAL_PILLAR_POSITIONS.length > 0) {
+            particles.ash.setOrigin(CEREMONIAL_PILLAR_POSITIONS[0]);
+            particles.ash.start();
+        }
+    }
 }
 
 export function stepSimulation(dt: number, actions: FrameInputActions): void {
@@ -125,36 +153,76 @@ export function stepSimulation(dt: number, actions: FrameInputActions): void {
         dt,
         resetGameState
     );
+
     if (!wasFalling && gameState.fall.isFalling) {
         playFallSound();
+        if (particles) {
+            triggerSplashAt(particles, [gameState.pose.x, gameState.fall.yOffset, gameState.pose.z]);
+        }
     }
 
     updateTankMatrices(gameState.pose, gameState.fall.yOffset);
     updateTankPower(gameState.power);
     barrelDirection(aimState.direction);
+    barrelTip(aimState.start);
 
     if (ball.mode === 'ready') {
         barrelTip(ball.position);
         if (actions.fire) {
             fire(aimState.direction, gameState.power);
             playFireSound();
+            if (particles) {
+                particles.muzzle.burst(undefined, aimState.start, aimState.direction);
+                particles.trail.setOrigin(ball.position);
+                particles.trail.start();
+            }
         }
     } else if (ball.mode === 'flying') {
-        const aliveBefore = targets.filter((t) => t.alive).length;
+        const wasAlive = targets.map((t) => t.alive);
         const stillFlying = updateFlight(dt);
-        const aliveAfter = targets.filter((t) => t.alive).length;
 
-        if (aliveAfter < aliveBefore) {
-            gameState.score += (aliveBefore - aliveAfter) * 100;
+        if (particles) {
+            particles.trail.setOrigin(ball.position);
+        }
+
+        let hitCount = 0;
+        for (let i = 0; i < targets.length; i++) {
+            if (wasAlive[i] && !targets[i].alive) {
+                hitCount++;
+                if (particles) {
+                    spawnStoneDestructionAt(particles.splash, particles.dust, targets[i].position);
+                }
+            }
+        }
+
+        if (hitCount > 0) {
+            gameState.score += hitCount * 100;
             playTargetHitSound();
         }
 
         if (!stillFlying) {
             barrelTip(ball.position);
+            if (particles) {
+                particles.trail.stop();
+            }
         }
     }
 
-    barrelTip(aimState.start);
+    if (particles) {
+        if (actions.particleTest.testMuzzle) {
+            particles.muzzle.burst(undefined, aimState.start, aimState.direction);
+        }
+        if (actions.particleTest.testTrailBurst) {
+            particles.trail.burst(12, ball.position);
+        }
+        if (actions.particleTest.testAshBurst) {
+            burstCeremonialPillars(particles.ash);
+        }
+        if (actions.particleTest.testSplash) {
+            spawnStoneDestructionAt(particles.splash, particles.dust, aimState.start);
+        }
+    }
+
     launchVelocity(aimState.velocity, aimState.direction, gameState.power);
     trajectoryPreview.count = computeTrajectory(
         trajectoryPreview.points,
@@ -166,4 +234,8 @@ export function stepSimulation(dt: number, actions: FrameInputActions): void {
         trajectoryPreview.count,
         trajectoryPreview.hitPoint
     );
+
+    if (particles) {
+        updateGameParticles(particles, dt);
+    }
 }
