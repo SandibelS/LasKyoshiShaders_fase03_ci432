@@ -200,6 +200,8 @@ export function renderScene(
     );
 
     if (particles) {
+        // Las partículas ya están en coordenadas del mundo.
+        ff.setModelMatrix(identity);
         particles.muzzle.render(ff, viewMatrix, camEye);
         particles.trail.render(ff, viewMatrix, camEye);
         particles.ash.render(ff, viewMatrix, camEye);
