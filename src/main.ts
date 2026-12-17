@@ -7,6 +7,7 @@ import { createSceneAssets } from './sceneMeshes';
 import { gameState, setGameParticles, stepSimulation } from './gameState';
 import { renderScene, setupScene, updateCameraAndHud } from './renderer';
 import { createGameParticles } from './particles/effects';
+import { audioConfig, unlockAudio } from './audioConfig';
 
 const MAX_DT = 0.1;
 
@@ -60,6 +61,15 @@ async function run(canvas: HTMLCanvasElement): Promise<void> {
 }
 
 void gameState;
+
+const musicToggle = document.querySelector<HTMLButtonElement>('#music-toggle')!;
+musicToggle.addEventListener('click', (event) => {
+    audioConfig.music = !audioConfig.music;
+    unlockAudio();
+    musicToggle.textContent = audioConfig.music ? 'Mute' : 'Unmute';
+    // After a pointer click, Space should fire again without needing to refocus the game.
+    if (event.detail > 0) musicToggle.blur();
+});
 
 const canvas = document.createElement('canvas');
 document.getElementById('stage')!.append(canvas);

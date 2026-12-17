@@ -44,6 +44,8 @@ export interface FrameInputActions {
 
 export function setupInput(): void {
     window.addEventListener('keydown', (e) => {
+        if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.key === 'Enter')) return;
+
         unlockAudio();
         if (e.code === 'Space' || e.code.startsWith('Arrow')) {
             e.preventDefault();
