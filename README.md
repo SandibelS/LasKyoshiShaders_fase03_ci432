@@ -1,4 +1,4 @@
-# Fase 1: Apuntar al objetivo (CI4321)
+# Fase 3: Partículas (CI4321)
 
 **Equipo:** Las Kyoshi Shaders
 
@@ -7,7 +7,7 @@
 - Cristina Gómez
 - Sandibel Soares
 
-Juego de práctica de tiro en 3D hecho con WebGL2, TypeScript y FixedFunction. Un tanque (inspirado en la Nación del Fuego) se mueve de lado a lado sobre un campo de tierra y dispara una bala negra con trayectoria parabólica contra tres objetivos flotantes. Todas las figuras (caja, esfera, cilindro, plano y media luna) se generan en código.
+Juego de práctica de tiro en 3D hecho con WebGL2, TypeScript y FixedFunction. Un tanque (inspirado en la Nación del Fuego) se mueve sobre un campo con obstáculos y columnas, y dispara una bala con trayectoria parabólica contra tres objetivos de piedra. 
 
 ## Requisitos
 
@@ -19,13 +19,13 @@ Juego de práctica de tiro en 3D hecho con WebGL2, TypeScript y FixedFunction. U
 
 1. Instalar las dependencias (solo la primera vez):
 
-   ```
+   ```bash
    npm install
    ```
 
 2. Iniciar el servidor de desarrollo:
 
-   ```
+   ```bash
    npm run dev
    ```
 
@@ -33,35 +33,56 @@ Juego de práctica de tiro en 3D hecho con WebGL2, TypeScript y FixedFunction. U
 
 ## Controles
 
-| Tecla                 | Acción                                                      |
-| --------------------- | ----------------------------------------------------------- |
-| `←` `→`               | Mover el tanque a la izquierda o a la derecha               |
-| `↑` `↓`               | Subir o bajar el cañón (entre 5° y 90°)                     |
-| `1` `2` `3`           | Elegir el nivel de fuerza                                   |
-| `F`                   | Cambiar al siguiente nivel de fuerza (1 > 2 > 3 > 1)        |
-| `Espacio`             | Disparar (solo si la bala está en la punta del cañón)       |
-| `R`                   | Reiniciar: reaparecen los objetivos y la bala vuelve al cañón |
+### Controles del juego
 
-Al mantener presionada una flecha, el movimiento empieza lento y acelera. Un toque corto sirve para afinar la puntería.
+| Tecla | Acción |
+| --- | --- |
+| `W` `S` | Avanzar o retroceder el tanque |
+| `A` `D` | Girar el cuerpo del tanque |
+| `←` `→` | Girar la torreta |
+| `↑` `↓` | Subir o bajar el cañón |
+| `1` `2` `3` | Elegir el nivel de fuerza |
+| `F` | Cambiar al siguiente nivel de fuerza (1 > 2 > 3 > 1) |
+| `C` | Cambiar de cámara |
+| `Espacio` | Disparar (si la bala está en la punta del cañón) |
+| `R` | Reiniciar escena, objetivos y partículas |
+
+### Controles de prueba de partículas
+
+| Tecla | Acción |
+| --- | --- |
+| `Z` | Probar ráfaga de disparo (`muzzleFlash`) |
+| `X` | Probar ráfaga de estela (`projectileTrail`) |
+| `B` | Probar llamarada de fuego ceremonial en columnas (`ceremonialFire`) |
+| `V` | Probar fragmentos de piedra y polvo de impacto (`stoneDebris` + `dust`) |
+
+## Sistemas de partículas implementados
+
+Todos usan el mismo motor parametrizable (`src/particles/ParticleSystem.ts`) con *billboards* esféricos renderizados mediante `FixedFunction`:
+
+1. **Ráfaga de disparo (`muzzleFlash`)** — *Ráfagas balísticas y de impulso*: fogonazo/chispas al disparar el cañón.
+2. **Estela de proyectil (`projectileTrail`)** — *Estelas, cintas y movimiento anclado*: estela que sigue a la bala durante el vuelo.
+3. **Fuego ceremonial (`ceremonialFire`)** — *Fluidos y gases flotantes*: llama continua sobre pebeteros ubicados en las columnas altas y un murito cercano.
+4. **Fragmentos y polvo de piedra (`stoneDebris` / `impactDust`)** — *Dinámicas de rociado/impacto y escombros*: se activa al destruir objetivos de piedra o caer al vacío.
 
 ## Otros comandos
 
-| Comando           | Acción                                              |
-| ----------------- | --------------------------------------------------- |
-| `npm run build`   | Revisa los tipos con `tsc` y genera `dist/`         |
-| `npm run preview` | Sirve localmente la carpeta `dist/` ya construida   |
+| Comando | Acción |
+| --- | --- |
+| `npm run build` | Revisa los tipos con `tsc` y genera `dist/` |
+| `npm run preview` | Sirve localmente la carpeta `dist/` ya construida |
 
-## Estructura del proyecto
+## Estructura principal del proyecto
 
-```
-index.html            estructura de la página y texto de controles
-src/main.ts           escena, cámara, entrada por teclado y game loop
-src/constants.ts      colores del cielo y el suelo, cámara y tamaño del canvas
-src/mesh.ts           clase Mesh (VAO y buffers) y drawPart
-src/primitives.ts     generadores de caja, esfera, cilindro, plano y media luna
-src/tank.ts           medidas, colores y jerarquía de matrices del tanque
-src/targets.ts        posición y estado de los objetivos
-src/projectile.ts     física de la bala, colisiones y cálculo de la trayectoria
-src/trajectory.ts     línea de vista previa de la trayectoria
-src/vendor/ff/        FixedFunction v1.0 del curso (no se modificó)
+```text
+src/main.ts                    bucle principal e inicialización de escena y partículas
+src/gameState.ts               estado del juego, eventos y disparadores de partículas
+src/renderer.ts                renderizado de escena, pebeteros, HUD y partículas
+src/input.ts                   controles del juego y teclas de prueba de partículas
+src/obstacles.ts               definición de muros, columnas y colisiones AABB
+src/targets.ts                 posición y estado de los objetivos
+src/projectile.ts              física parabólica, colisiones y trayectoria
+src/particles/ParticleSystem.ts  motor reutilizable de partículas y billboards esféricos
+src/particles/effects.ts       configuración de los 4 grupos de partículas y pebeteros
+src/vendor/ff/                 FixedFunction del curso (no se modificó)
 ```
