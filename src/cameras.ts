@@ -1,5 +1,5 @@
 import { mat4, vec3 } from 'gl-matrix';
-import type { TankPose } from './tank';
+import type { TankPose } from './tankPhysics';
 
 export const CAMERA_MODES = ['THIRD_PERSON', 'TOP_DOWN', 'FIRST_PERSON'] as const;
 export type CameraMode = (typeof CAMERA_MODES)[number];
