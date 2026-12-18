@@ -63,7 +63,9 @@ Todos usan el mismo motor parametrizable (`src/particles/ParticleSystem.ts`) con
 1. **Ráfaga de disparo (`muzzleFlash`)** — *Ráfagas balísticas y de impulso*: fogonazo/chispas al disparar el cañón.
 2. **Estela de proyectil (`projectileTrail`)** — *Estelas, cintas y movimiento anclado*: estela que sigue a la bala durante el vuelo.
 3. **Fuego ceremonial (`ceremonialFire`)** — *Fluidos y gases flotantes*: llama continua sobre pebeteros ubicados en las columnas altas y un murito cercano.
-4. **Fragmentos y polvo de piedra (`stoneDebris` / `impactDust`)** — *Dinámicas de rociado/impacto y escombros*: se activa al destruir objetivos de piedra o caer al vacío.
+4. **Fragmentos y polvo de piedra (`stoneDebris` / `impactDust`)** — Se activan al destruir objetivos de piedra o caer al vacío.
+5. **Arena arrastrada por el viento (`windSand`)** — *Clima ambiental y continuo*: granos repartidos por el campo que se mueven en la dirección del viento.
+6. **Humo de escape (`exhaustSmoke`)** — *Fluidos y gases flotantes*: sale de los dos tubos traseros y se dispersa al subir.
 
 ## Otros comandos
 
@@ -83,6 +85,13 @@ src/obstacles.ts               definición de muros, columnas y colisiones AABB
 src/targets.ts                 posición y estado de los objetivos
 src/projectile.ts              física parabólica, colisiones y trayectoria
 src/particles/ParticleSystem.ts  motor reutilizable de partículas y billboards esféricos
-src/particles/effects.ts       configuración de los 4 grupos de partículas y pebeteros
+src/particles/effects.ts       configuración y emisión de los efectos de partículas
 src/vendor/ff/                 FixedFunction del curso (no se modificó)
 ```
+
+## Créditos
+
+- La textura del fuego ceremonial es un fotograma de [WGStudio - Fire Animation Loop](https://opengameart.org/content/wgstudio-fire-animation-loop), publicado por Retimer ([WrathGames Studio](http://wrathgames.com/blog)) bajo [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- El destello y las chispas del cañón usan el fotograma de la fila 6, columna 4 de [Slash](https://opengameart.org/content/slash-0) de Raja_Kutai ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)).
+- Las texturas de fragmentos y polvo son recortes de [Rock Debris Burst de Vinish.Dev](https://vinish.dev/free-vfx/debris-and-destruction), bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se ajustó la opacidad del recorte de polvo.
+- La textura de los escapes usa [Soft Puff Particle de Vinish.Dev](https://vinish.dev/free-vfx/particle-textures), bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se tiñe de gris durante el renderizado.

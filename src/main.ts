@@ -34,7 +34,7 @@ async function run(canvas: HTMLCanvasElement): Promise<void> {
     setupScene(ff);
 
     const assets = await createSceneAssets(gl);
-    const particles = createGameParticles(gl);
+    const particles = createGameParticles(gl, assets.textures);
     setGameParticles(particles);
 
     setupTankMeshes(assets.meshes);

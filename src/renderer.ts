@@ -1,5 +1,5 @@
 import { mat4, vec3 } from 'gl-matrix';
-import { createFixedFunction, LIGHTING } from './vendor/ff/ff';
+import { createFixedFunction, LIGHTING, TEXTURE_2D } from './vendor/ff/ff';
 import { CAMERA_EYE, CAMERA_TARGET, CANVAS_HEIGHT, CANVAS_WIDTH } from './constants';
 import { drawPart } from './mesh';
 import { createCylinder } from './primitives';
@@ -23,10 +23,19 @@ const camTarget = vec3.create();
 const viewMatrix = mat4.create();
 const skyView = mat4.create();
 const perspProj = mat4.create();
+const appaSkyModel = mat4.fromTranslation(mat4.create(), [0, 25, -52]);
 
 let brazierBaseMesh: ReturnType<typeof createCylinder> | null = null;
 let brazierRimMesh: ReturnType<typeof createCylinder> | null = null;
 let brazierEmbersMesh: ReturnType<typeof createCylinder> | null = null;
+
+function drawAppaInSky(gl: WebGL2RenderingContext, ff: FF, assets: SceneAssets): void {
+    const blendWasEnabled = gl.isEnabled(gl.BLEND);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    drawTexturedPart(gl, ff, assets.meshes.appa, appaSkyModel, assets.textures.appa);
+    if (!blendWasEnabled) gl.disable(gl.BLEND);
+}
 
 function drawCeremonialBraziers(gl: WebGL2RenderingContext, ff: FF): void {
     if (!brazierBaseMesh || !brazierRimMesh || !brazierEmbersMesh) {
@@ -136,10 +145,11 @@ export function renderScene(
     mat4.identity(partMatrix);
     mat4.scale(partMatrix, partMatrix, [skyRadius, skyRadius, skyRadius]);
     drawTexturedPart(gl, ff, meshes.sky, partMatrix, textures.sky);
+    ff.setColor([1, 1, 1, 1]);
+    drawAppaInSky(gl, ff, assets);
 
     ff.setViewMatrix(viewMatrix);
     ff.enable(LIGHTING);
-    ff.setColor([1, 1, 1, 1]);
     gl.depthMask(previousDepthMask);
     if (cullWasEnabled) {
         gl.enable(gl.CULL_FACE);
@@ -202,11 +212,17 @@ export function renderScene(
     if (particles) {
         // Las partículas ya están en coordenadas del mundo.
         ff.setModelMatrix(identity);
-        particles.muzzle.render(ff, viewMatrix, camEye);
+        particles.windSand.render(ff, viewMatrix, camEye);
         particles.trail.render(ff, viewMatrix, camEye);
+        particles.muzzleSparks.render(ff, viewMatrix, camEye);
+        particles.muzzle.render(ff, viewMatrix, camEye);
         particles.ash.render(ff, viewMatrix, camEye);
         particles.splash.render(ff, viewMatrix, camEye);
         particles.dust.render(ff, viewMatrix, camEye);
+        for (const smoke of particles.exhaustSmoke) {
+            smoke.render(ff, viewMatrix, camEye);
+        }
+        ff.disable(TEXTURE_2D);
         ff.setColor([1, 1, 1, 1]);
     }
 

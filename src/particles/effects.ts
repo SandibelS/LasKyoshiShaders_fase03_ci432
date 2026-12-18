@@ -1,4 +1,7 @@
-import type { ReadonlyVec3 } from 'gl-matrix';
+import { vec3, type ReadonlyVec3 } from 'gl-matrix';
+import { GROUND_DEPTH, GROUND_WIDTH } from '../constants';
+import { exhaustOutlets } from '../tank';
+import type { TankPose } from '../tankPhysics';
 import { ParticleSystem, type ParticleEffectConfig } from './ParticleSystem';
 
 // Altura de las brasas (py) en murito cercano y en las 8 columnas altas de obstacles.ts
@@ -17,19 +20,37 @@ export const CEREMONIAL_PILLAR_POSITIONS: readonly ReadonlyVec3[] = [
 // 1. Ráfagas balísticas y de impulso: fogonazo/chispas al disparar
 export const muzzleFlashConfig: ParticleEffectConfig = {
   name: 'muzzleFlash',
+  maxParticles: 1,
+  emissionRate: 0,
+  burstCount: 1,
+  lifetime: { min: 0.32, max: 0.32 },
+  speed: { min: 0, max: 0 },
+  direction: [0, 0, -1],
+  spreadRad: 0,
+  gravity: [0, 0, 0],
+  drag: 0,
+  startSize: { min: 1.65, max: 1.65 },
+  endSize: { min: 0.85, max: 0.85 },
+  startColor: [1, 1, 1, 1],
+  endColor: [1, 0.78, 0.48, 0],
+  blendMode: 'alpha',
+};
+
+const muzzleSparksConfig: ParticleEffectConfig = {
+  name: 'muzzleSparks',
   maxParticles: 40,
   emissionRate: 0,
-  burstCount: 16,
-  lifetime: { min: 0.12, max: 0.25 },
-  speed: { min: 3, max: 7 },
+  burstCount: 12,
+  lifetime: { min: 0.18, max: 0.32 },
+  speed: { min: 2.5, max: 5.5 },
   direction: [0, 0, -1],
-  spreadRad: 0.45,
-  gravity: [0, -2, 0],
-  drag: 4,
-  startSize: { min: 0.25, max: 0.45 },
+  spreadRad: 2.5,
+  gravity: [0, -3.5, 0],
+  drag: 3.5,
+  startSize: { min: 0.14, max: 0.27 },
   endSize: { min: 0.05, max: 0.1 },
-  startColor: [1, 0.85, 0.3, 1],
-  endColor: [1, 0.35, 0.05, 0],
+  startColor: [1, 1, 0.8, 0.9],
+  endColor: [1, 0.55, 0.15, 0],
   blendMode: 'additive',
 };
 
@@ -37,17 +58,17 @@ export const muzzleFlashConfig: ParticleEffectConfig = {
 export const trailConfig: ParticleEffectConfig = {
   name: 'projectileTrail',
   maxParticles: 120,
-  emissionRate: 45,
-  lifetime: { min: 0.25, max: 0.5 },
+  emissionRate: 75,
+  lifetime: { min: 0.25, max: 0.45 },
   speed: { min: 0.2, max: 0.8 },
   direction: [0, 1, 0],
   spreadRad: 0.8,
   gravity: [0, 0.5, 0],
   drag: 1.5,
-  startSize: { min: 0.16, max: 0.26 },
-  endSize: { min: 0.4, max: 0.65 },
-  startColor: [1, 0.65, 0.2, 0.75],
-  endColor: [0.5, 0.5, 0.55, 0],
+  startSize: { min: 0.33, max: 0.48 },
+  endSize: { min: 0.44, max: 0.64 },
+  startColor: [1, 1, 1, 0.92],
+  endColor: [0.9, 0.57, 0.35, 0],
   blendMode: 'alpha',
 };
 
@@ -63,11 +84,11 @@ export const ceremonialFireConfig: ParticleEffectConfig = {
   spreadRad: 0.5,
   gravity: [0, 1.8, 0],
   drag: 1.0,
-  startSize: { min: 0.55, max: 0.95 },
-  endSize: { min: 0.15, max: 0.32 },
-  startColor: [1, 0.85, 0.28, 0.95],
-  endColor: [0.95, 0.25, 0.05, 0],
-  blendMode: 'additive',
+  startSize: { min: 0.75, max: 1.08 },
+  endSize: { min: 0.2, max: 0.38 },
+  startColor: [1, 1, 1, 0.95],
+  endColor: [1, 0.74, 0.5, 0],
+  blendMode: 'alpha',
 };
 
 // 4a. Fragmentos de piedra al romperse un objetivo o impactar
@@ -108,24 +129,82 @@ export const impactDustConfig: ParticleEffectConfig = {
   blendMode: 'alpha',
 };
 
+const windSandConfig: ParticleEffectConfig = {
+  name: 'windSand',
+  maxParticles: 420,
+  emissionRate: 92,
+  lifetime: { min: 2.8, max: 4.6 },
+  speed: { min: 2.8, max: 4.8 },
+  direction: [1, 0, 0],
+  spreadRad: 0.23,
+  gravity: [0.12, 0.09, 0],
+  drag: 0.12,
+  startSize: { min: 0.27, max: 0.52 },
+  endSize: { min: 0.13, max: 0.34 },
+  startColor: [1, 0.84, 0.54, 0.66],
+  endColor: [0.84, 0.62, 0.34, 0],
+  blendMode: 'alpha',
+};
+
+const exhaustSmokeConfig: ParticleEffectConfig = {
+  name: 'exhaustSmoke',
+  maxParticles: 28,
+  emissionRate: 11,
+  lifetime: { min: 1.1, max: 1.65 },
+  speed: { min: 0.63, max: 1.13 },
+  direction: [0, 1, 0],
+  spreadRad: 0.55,
+  gravity: [0.45, 0.13, 0.06],
+  drag: 0.4,
+  startSize: { min: 0.24, max: 0.36 },
+  endSize: { min: 0.68, max: 0.98 },
+  startColor: [0.28, 0.27, 0.27, 0.74],
+  endColor: [0.56, 0.55, 0.55, 0],
+  blendMode: 'alpha',
+};
+
 export interface GameParticleSystems {
   muzzle: ParticleSystem;
+  muzzleSparks: ParticleSystem;
   trail: ParticleSystem;
   ash: ParticleSystem;
   splash: ParticleSystem;
   dust: ParticleSystem;
+  windSand: ParticleSystem;
+  windSandSpawnAccumulator: number;
+  exhaustSmoke: ParticleSystem[];
 }
 
 let pillarIndex = 0;
+const MUZZLE_FLASH_OFFSET = 0.3;
+const muzzleFlashPosition = vec3.create();
+const windSandOrigin = vec3.create();
 
-export function createGameParticles(gl: WebGL2RenderingContext): GameParticleSystems {
+export function createGameParticles(
+  gl: WebGL2RenderingContext,
+  textures: {
+    muzzleFlash: WebGLTexture;
+    projectileTrail: WebGLTexture;
+    ceremonialFire: WebGLTexture;
+    stoneDebris: WebGLTexture;
+    impactDust: WebGLTexture;
+    windSand: WebGLTexture;
+    exhaustSmoke: WebGLTexture;
+  }
+): GameParticleSystems {
   const systems: GameParticleSystems = {
-    muzzle: new ParticleSystem(gl, muzzleFlashConfig),
-    trail: new ParticleSystem(gl, trailConfig),
-    ash: new ParticleSystem(gl, ceremonialFireConfig),
-    splash: new ParticleSystem(gl, stoneDebrisConfig),
-    dust: new ParticleSystem(gl, impactDustConfig),
+    muzzle: new ParticleSystem(gl, { ...muzzleFlashConfig, texture: textures.muzzleFlash }),
+    muzzleSparks: new ParticleSystem(gl, { ...muzzleSparksConfig, texture: textures.muzzleFlash }),
+    trail: new ParticleSystem(gl, { ...trailConfig, texture: textures.projectileTrail }),
+    ash: new ParticleSystem(gl, { ...ceremonialFireConfig, texture: textures.ceremonialFire }),
+    splash: new ParticleSystem(gl, { ...stoneDebrisConfig, texture: textures.stoneDebris }),
+    dust: new ParticleSystem(gl, { ...impactDustConfig, texture: textures.impactDust }),
+    windSand: new ParticleSystem(gl, { ...windSandConfig, texture: textures.windSand }),
+    windSandSpawnAccumulator: 0,
+    exhaustSmoke: exhaustOutlets.map(() => new ParticleSystem(gl, { ...exhaustSmokeConfig, texture: textures.exhaustSmoke })),
   };
+
+  for (const smoke of systems.exhaustSmoke) smoke.start();
 
   if (CEREMONIAL_PILLAR_POSITIONS.length > 0) {
     systems.ash.setOrigin(CEREMONIAL_PILLAR_POSITIONS[0]);
@@ -135,11 +214,50 @@ export function createGameParticles(gl: WebGL2RenderingContext): GameParticleSys
   return systems;
 }
 
-export function updateGameParticles(systems: GameParticleSystems, dt: number): void {
+function updateWindSand(systems: GameParticleSystems, dt: number, pose: TankPose): void {
+  const halfWidth = GROUND_WIDTH / 2;
+  const halfDepth = GROUND_DEPTH / 2;
+  const x = Math.max(-halfWidth, Math.min(halfWidth, pose.x));
+  const z = Math.max(-halfDepth, Math.min(halfDepth, pose.z));
+  const minX = Math.max(-halfWidth, x - 18);
+  const maxX = Math.min(halfWidth, x + 12);
+  const minZ = Math.max(-halfDepth, z - 22);
+  const maxZ = Math.min(halfDepth, z + 18);
+
+  systems.windSandSpawnAccumulator += dt * windSandConfig.emissionRate;
+  while (systems.windSandSpawnAccumulator >= 1) {
+    vec3.set(windSandOrigin,
+      minX + Math.random() * (maxX - minX),
+      0.18 + Math.random() ** 2 * 2.1,
+      minZ + Math.random() * (maxZ - minZ)
+    );
+    // Cada emisión nace en un punto distinto para repartir la arena por el campo.
+    systems.windSand.burst(1, windSandOrigin);
+    systems.windSandSpawnAccumulator -= 1;
+  }
+  systems.windSand.update(dt);
+}
+
+export function updateGameParticles(
+  systems: GameParticleSystems,
+  dt: number,
+  barrelTip: ReadonlyVec3,
+  barrelDirection: ReadonlyVec3,
+  pose: TankPose
+): void {
   systems.muzzle.update(dt);
+  for (const particle of systems.muzzle.particles) {
+    if (particle.active) vec3.scaleAndAdd(particle.pos, barrelTip, barrelDirection, MUZZLE_FLASH_OFFSET);
+  }
+  systems.muzzleSparks.update(dt);
   systems.trail.update(dt);
   systems.splash.update(dt);
   systems.dust.update(dt);
+  updateWindSand(systems, dt, pose);
+  for (const [index, smoke] of systems.exhaustSmoke.entries()) {
+    smoke.setOrigin(exhaustOutlets[index]);
+    smoke.update(dt);
+  }
 
   if (CEREMONIAL_PILLAR_POSITIONS.length > 0 && systems.ash.emitting) {
     const step = Math.min(Math.max(dt, 0), 0.1);
@@ -158,18 +276,37 @@ export function updateGameParticles(systems: GameParticleSystems, dt: number): v
 
 export function clearGameParticles(systems: GameParticleSystems): void {
   systems.muzzle.clear();
+  systems.muzzleSparks.clear();
   systems.trail.clear();
   systems.ash.clear();
   systems.splash.clear();
   systems.dust.clear();
+  systems.windSand.clear();
+  systems.windSandSpawnAccumulator = 0;
+  for (const smoke of systems.exhaustSmoke) smoke.clear();
 }
 
 export function disposeGameParticles(systems: GameParticleSystems): void {
   systems.muzzle.dispose();
+  systems.muzzleSparks.dispose();
   systems.trail.dispose();
   systems.ash.dispose();
   systems.splash.dispose();
   systems.dust.dispose();
+  systems.windSand.dispose();
+  for (const smoke of systems.exhaustSmoke) smoke.dispose();
+}
+
+export function burstMuzzleFlashAt(
+  systems: GameParticleSystems,
+  barrelTip: ReadonlyVec3,
+  barrelDirection: ReadonlyVec3
+): void {
+  // Separa el fogonazo del proyectil al salir de la boca del cañón.
+  vec3.scaleAndAdd(muzzleFlashPosition, barrelTip, barrelDirection, MUZZLE_FLASH_OFFSET);
+  systems.muzzle.clear();
+  systems.muzzle.burst(undefined, muzzleFlashPosition);
+  systems.muzzleSparks.burst(undefined, muzzleFlashPosition, barrelDirection);
 }
 
 export function burstCeremonialPillars(

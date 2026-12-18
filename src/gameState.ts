@@ -36,6 +36,7 @@ import { playFallSound, playFireSound, playTargetHitSound } from './audioConfig'
 import type { GameParticleSystems } from './particles/effects';
 import {
     burstCeremonialPillars,
+    burstMuzzleFlashAt,
     CEREMONIAL_PILLAR_POSITIONS,
     clearGameParticles,
     spawnStoneDestructionAt,
@@ -172,7 +173,7 @@ export function stepSimulation(dt: number, actions: FrameInputActions): void {
             fire(aimState.direction, gameState.power);
             playFireSound();
             if (particles) {
-                particles.muzzle.burst(undefined, aimState.start, aimState.direction);
+                burstMuzzleFlashAt(particles, aimState.start, aimState.direction);
                 particles.trail.setOrigin(ball.position);
                 particles.trail.start();
             }
@@ -210,7 +211,7 @@ export function stepSimulation(dt: number, actions: FrameInputActions): void {
 
     if (particles) {
         if (actions.particleTest.testMuzzle) {
-            particles.muzzle.burst(undefined, aimState.start, aimState.direction);
+            burstMuzzleFlashAt(particles, aimState.start, aimState.direction);
         }
         if (actions.particleTest.testTrailBurst) {
             particles.trail.burst(12, ball.position);
@@ -236,6 +237,6 @@ export function stepSimulation(dt: number, actions: FrameInputActions): void {
     );
 
     if (particles) {
-        updateGameParticles(particles, dt);
+        updateGameParticles(particles, dt, aimState.start, aimState.direction, gameState.pose);
     }
 }

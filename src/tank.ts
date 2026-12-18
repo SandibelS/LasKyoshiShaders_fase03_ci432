@@ -12,6 +12,7 @@ import {
     DETAIL_COLOR,
     EMBLEM_CIRCLE_OFFSET,
     EMBLEM_COLOR,
+    EXHAUST_HEIGHT,
     POWER_BAR_OFFSETS,
     POWER_LEVELS,
     POWER_OFF_COLOR,
@@ -47,6 +48,10 @@ for (const part of BODY_PARTS) {
         node: partNode,
     });
 }
+
+const exhaustNodes = bodyPartNodes.filter(({ mesh }) => mesh === 'exhaust');
+const exhaustTipLocal = vec3.fromValues(0, EXHAUST_HEIGHT / 2, 0);
+export const exhaustOutlets = exhaustNodes.map(() => vec3.create());
 
 export const crescentNode = new SceneNode('Media luna');
 export const emblemCircleNode = new SceneNode('Circulo del emblema');
@@ -91,6 +96,10 @@ export function updateTankMatrices(pose: TankPose, yOffset = 0): void {
     mat4.translate(barrelNode.localMatrix, barrelNode.localMatrix, [0, BARREL_LENGTH / 2, 0]);
 
     baseNode.updateWorldMatrix();
+
+    for (const [index, { node }] of exhaustNodes.entries()) {
+        vec3.transformMat4(exhaustOutlets[index], exhaustTipLocal, node.worldMatrix);
+    }
 }
 
 const localTip = vec3.create();
