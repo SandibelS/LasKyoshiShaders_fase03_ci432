@@ -77,20 +77,21 @@ export const trailConfig: ParticleEffectConfig = {
 // fuego ceremonial grande y continuo
 export const ceremonialFireConfig: ParticleEffectConfig = {
 	name: 'ceremonialFire',
-	maxParticles: 340,
-	emissionRate: 100,
+	maxParticles: 600,
+	emissionRate: 220,
 	burstCount: 28,
 	lifetime: { min: 0.55, max: 1.1 },
 	speed: { min: 0.8, max: 2.2 },
 	direction: [0, 1, 0],
-	spreadRad: 0.5,
+	spreadRad: 0.85,
 	gravity: [0, 1.8, 0],
 	drag: 1.0,
-	startSize: { min: 0.75, max: 1.08 },
-	endSize: { min: 0.2, max: 0.38 },
+	startSize: { min: 1.25, max: 1.85 },
+	endSize: { min: 0.45, max: 0.85 },
 	startColor: [1, 1, 1, 0.95],
 	endColor: [1, 0.74, 0.5, 0],
 	blendMode: 'alpha',
+	// blendMode: 'additive',
 };
 
 //Fragmentos de piedra al romperse un objetivo o impactar
